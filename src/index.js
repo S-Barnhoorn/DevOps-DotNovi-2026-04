@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { query, healthCheck } from './db.js';
+import versionRoutes from './routes/version.js';
 import healthRoutes from './routes/health.js';
 import notesRoutes from './routes/notes.js';
 
@@ -26,6 +27,7 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
 // Routes
+app.use('/version', versionRoutes);
 app.use('/health', healthRoutes);
 app.use('/api/notes', notesRoutes);
 
@@ -58,30 +60,32 @@ app.use((err, req, res, _next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-// Start server
-const server = app.listen(PORT, async () => {
-  console.log(`dotNOVI listening on port ${PORT}`);
+// Supertest starts its own listener during tests.
+if (process.env.NODE_ENV !== 'test') {
+  const server = app.listen(PORT, async () => {
+    console.log(`dotNOVI listening on port ${PORT}`);
 
-  // Check database health
-  try {
-    const isHealthy = await healthCheck();
-    if (isHealthy) {
-      console.log('Database connection: OK');
-    } else {
-      console.warn('Database connection: FAILED - check DATABASE_URL');
+    // Check database health
+    try {
+      const isHealthy = await healthCheck();
+      if (isHealthy) {
+        console.log('Database connection: OK');
+      } else {
+        console.warn('Database connection: FAILED - check DATABASE_URL');
+      }
+    } catch (error) {
+      console.warn('Database health check error:', error.message);
     }
-  } catch (error) {
-    console.warn('Database health check error:', error.message);
-  }
-});
-
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('SIGTERM received, shutting down gracefully');
-  server.close(() => {
-    console.log('Server closed');
-    process.exit(0);
   });
-});
+
+  // Graceful shutdown
+  process.on('SIGTERM', () => {
+    console.log('SIGTERM received, shutting down gracefully');
+    server.close(() => {
+      console.log('Server closed');
+      process.exit(0);
+    });
+  });
+}
 
 export default app;

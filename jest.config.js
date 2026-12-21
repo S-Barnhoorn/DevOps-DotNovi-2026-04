@@ -1,4 +1,5 @@
 export default {
+  roots: ['<rootDir>/src', '<rootDir>/tests'],
   testEnvironment: 'node',
   collectCoverageFrom: [
     'src/**/*.js',
