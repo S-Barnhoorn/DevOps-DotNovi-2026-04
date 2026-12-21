@@ -118,14 +118,18 @@ Content-Type: application/json
 DELETE /api/notes/:id
 ```
 
-### Health Check
+### Versie en healthchecks
 
-```bash
-# Health status
-GET /health
-```
+| GET-route | Betekenis |
+| --- | --- |
+| `/version` | Geeft de naam en versie uit `package.json` en de Git-commit uit `APP_COMMIT_SHA` (standaard `unknown`). |
+| `/health/live` | Geeft HTTP 200 zodra Express reageert, ook zonder PostgreSQL. |
+| `/health/ready` | Geeft HTTP 200 als PostgreSQL bereikbaar is en anders HTTP 503. |
+| `/health` | Blijft beschikbaar als alias van `/health/ready`. |
 
-Respons:
+Gebruik bij een eerste deployment zonder PostgreSQL alleen `/health/live` als probe. De readinesscheck geeft dan terecht 503.
+
+Voorbeeld van een geslaagde readinesscheck
 ```json
 {
   "status": "healthy",
